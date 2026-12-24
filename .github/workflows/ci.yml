@@ -99,6 +99,46 @@ jobs:
       - name: Test (pytest)
         run: uv run pytest --maxfail=1 --disable-warnings -q
 
+  # ── Tenant isolation on a real Postgres ─────────────────────────────────────
+  # SQLite has no row-level security, so the main job skips these. They spent
+  # months skipped everywhere and two had quietly gone stale; now they gate.
+  isolation:
+    name: Tenant isolation (Postgres RLS)
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: gummy
+          POSTGRES_PASSWORD: gummy_local_dev
+          POSTGRES_DB: gummy
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gummy" --health-interval 3s
+          --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://gummy_app:gummy_local_dev@localhost:5432/gummy
+      DIRECT_DATABASE_URL: postgresql://gummy:gummy_local_dev@localhost:5432/gummy
+      RLS_TEST_DSN: postgresql+asyncpg://gummy_app:gummy_local_dev@localhost:5432/gummy
+      RUN_RLS_PG_TESTS: "1"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-extras --dev
+      - name: Create roles, then migrate as the owner
+        run: |
+          cat ../ops/db/init/*.sql | PGPASSWORD=gummy_local_dev psql -h localhost -U gummy -d gummy -v ON_ERROR_STOP=1
+          uv run alembic upgrade head
+      - name: Prove one user cannot see another
+        run: uv run pytest -q tests/test_rls_postgres.py
+
   # ── Frontend: Next.js + TypeScript (ESLint + Prettier + tsc) ────────────────
   frontend:
     name: Frontend (lint · types · build)
@@ -142,7 +182,7 @@ jobs:
   # ── Aggregate gate: a single required check for branch protection ───────────
   ci-ok:
     name: CI passed
-    needs: [backend, frontend]
+    needs: [backend, isolation, frontend]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -151,6 +191,7 @@ jobs:
         run: |
           # Skipped jobs (no code yet) are acceptable; failures are not.
           if [ "${{ needs.backend.result }}" = "failure" ] || \
+             [ "${{ needs.isolation.result }}" = "failure" ] || \
              [ "${{ needs.frontend.result }}" = "failure" ]; then
             echo "A CI job failed."
             exit 1

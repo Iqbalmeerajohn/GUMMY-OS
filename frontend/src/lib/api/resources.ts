@@ -5,6 +5,12 @@
  * types via `npm run gen:api` once the backend is running.
  */
 
+import type {
+  AttackResult,
+  Detection,
+  MemoryHistory,
+  ProofEvent,
+} from "@/lib/proof/types";
 import { ApiError, apiFetch, apiUrl, authHeaders } from "@/lib/api/client";
 
 export interface Paginated<T> {
@@ -621,6 +627,29 @@ export interface StreamEvent {
   goal_candidate?: GoalCandidate | null;
 }
 
+/** Parse a Server-Sent Events body, one JSON object per frame. */
+async function* readEvents<T>(
+  stream: ReadableStream<Uint8Array>,
+): AsyncGenerator<T> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    // SSE frames are separated by a blank line; keep any trailing partial.
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+    for (const frame of frames) {
+      const line = frame.trim();
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (payload) yield JSON.parse(payload) as T;
+    }
+  }
+}
+
 /**
  * Stream a turn as Server-Sent Events. Yields `delta` events (live tokens) then
  * a terminal `done` event with persisted ids + the memories used to ground it.
@@ -655,23 +684,7 @@ export async function* streamTurn(
   if (!res.ok || !res.body) {
     throw new ApiError(res.status, "stream_error", "Streaming failed.");
   }
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    // SSE frames are separated by a blank line; keep any trailing partial.
-    const frames = buffer.split("\n\n");
-    buffer = frames.pop() ?? "";
-    for (const frame of frames) {
-      const line = frame.trim();
-      if (!line.startsWith("data:")) continue;
-      const payload = line.slice(5).trim();
-      if (payload) yield JSON.parse(payload) as StreamEvent;
-    }
-  }
+  yield* readEvents<StreamEvent>(res.body);
 }
 
 // ── Connectors ────────────────────────────────────────────────────────────────
@@ -846,3 +859,33 @@ export interface CapabilityReport {
 export function fetchCapabilities() {
   return apiFetch<CapabilityReport>("/api/v1/activity/capabilities");
 }
+
+// ── Proof Mode, Attack Lab, time machine ─────────────────────────────────────
+
+/** Ask with evidence. Yields one event per step of the backend's graph. */
+export async function* askProof(
+  question: string,
+  exclude: string[] = [],
+): AsyncGenerator<ProofEvent> {
+  const res = await fetch(apiUrl("/api/v1/proof/ask"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify({ question, exclude }),
+  });
+  if (!res.ok || !res.body) {
+    throw new ApiError(res.status, "stream_error", "Could not ask GUMMY.");
+  }
+  yield* readEvents<ProofEvent>(res.body);
+}
+
+export const runAttacks = () =>
+  apiFetch<AttackResult[]>("/api/v1/security/attacks");
+
+export const scanText = (text: string) =>
+  apiFetch<Detection>("/api/v1/security/scan", {
+    method: "POST",
+    json: { text },
+  });
+
+export const memoryHistory = () =>
+  apiFetch<MemoryHistory[]>("/api/v1/memories/history");

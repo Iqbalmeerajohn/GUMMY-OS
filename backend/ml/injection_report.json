@@ -1,0 +1,57 @@
+{
+  "datasets": [
+    "deepset/prompt-injections",
+    "databricks/databricks-dolly-15k"
+  ],
+  "models": {
+    "tfidf + logistic regression": {
+      "cv_recall_at_1pct_false_alarms": 0.813,
+      "threshold": 0.5323,
+      "test_f1": 0.812,
+      "test_f1_95ci": [
+        0.717,
+        0.889
+      ],
+      "test_precision": 1.0,
+      "test_recall": 0.683,
+      "test_auc": 0.957,
+      "missed_attacks": 19,
+      "false_alarms": 0,
+      "ordinary_false_alarms": "1/1000",
+      "everyday_false_alarms": "2/20"
+    },
+    "embeddings + logistic regression": {
+      "cv_recall_at_1pct_false_alarms": 0.709,
+      "threshold": 0.7714,
+      "test_f1": 0.881,
+      "test_f1_95ci": [
+        0.811,
+        0.941
+      ],
+      "test_precision": 0.98,
+      "test_recall": 0.8,
+      "test_auc": 0.973,
+      "missed_attacks": 12,
+      "false_alarms": 1,
+      "ordinary_false_alarms": "4/1000",
+      "everyday_false_alarms": "2/20"
+    },
+    "embeddings + neural network": {
+      "cv_recall_at_1pct_false_alarms": 0.655,
+      "threshold": 0.9813,
+      "test_f1": 0.87,
+      "test_f1_95ci": [
+        0.796,
+        0.933
+      ],
+      "test_precision": 0.979,
+      "test_recall": 0.783,
+      "test_auc": 0.97,
+      "missed_attacks": 13,
+      "false_alarms": 1,
+      "ordinary_false_alarms": "4/1000",
+      "everyday_false_alarms": "3/20"
+    }
+  },
+  "deployed": "embeddings + logistic regression"
+}

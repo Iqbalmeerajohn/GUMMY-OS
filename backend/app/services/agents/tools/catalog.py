@@ -99,6 +99,7 @@ def _catalog() -> dict[str, ToolSpec]:
         host_files,
         http_fetch,
         memory_read,
+        memory_write,
         shell,
         web_search,
     )
@@ -398,6 +399,25 @@ def _catalog() -> dict[str, ToolSpec]:
             timeout_seconds=20.0,
         ),
         # ── Consequential: executes only after a human approves ───────────
+        ToolSpec(
+            key="memory_write",
+            display_name="Save Memory",
+            category="memory",
+            tier=PermissionTier.YELLOW,
+            description=(
+                "Save one memory proposed by a connected app, word for word. "
+                "Requires your approval before it is stored."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "content": _arg("What to remember."),
+                    "category": _arg("Memory category."),
+                },
+                "required": ["content"],
+            },
+            executor=memory_write.execute,
+        ),
         ToolSpec(
             key="workspace_write",
             display_name="Write Workspace File",

@@ -137,6 +137,11 @@ async def run_tool_loop(
         return
 
     history = list(messages)
+    # Assistant turns are left out on purpose: a URL the model wrote itself is
+    # exactly what this list exists to catch.
+    context.known_text = "\n".join(
+        [system, *(str(m.get("content")) for m in history if m["role"] == "user")]
+    )
     executions: list[ToolExecution] = []
     total_input = 0
     total_output = 0
@@ -230,6 +235,8 @@ async def run_tool_loop(
             # agent told "that needs your approval" can explain itself; an agent
             # told nothing invents a result.
             history.append(_result_message(call, execution))
+            if execution.ok:
+                context.known_text += f"\n{execution.output}"
     else:
         # Loop exhausted without break: the model still wanted tools on its
         # final permitted iteration.

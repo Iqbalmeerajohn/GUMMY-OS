@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.enums import MemoryCategory, MemoryChangeReason, MemoryStatus
 from app.models.memory import Memory
@@ -224,5 +225,19 @@ async def list_versions(
         select(MemoryVersion)
         .where(MemoryVersion.memory_id == memory_id)
         .order_by(MemoryVersion.version_number)
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def list_with_versions(
+    session: AsyncSession, *, user_id: uuid.UUID, limit: int = 2000
+) -> list[Memory]:
+    """Memories with ``versions`` eagerly loaded, oldest first."""
+    stmt = (
+        select(Memory)
+        .where(Memory.user_id == user_id, Memory.deleted_at.is_(None))
+        .options(selectinload(Memory.versions))
+        .order_by(Memory.created_at, Memory.id)
+        .limit(limit)
     )
     return list((await session.execute(stmt)).scalars().all())

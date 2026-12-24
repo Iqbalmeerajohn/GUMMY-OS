@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from app.core.constants import EMBEDDING_DIMENSION
 from app.repositories import conversation_search_repository as search_repo
 
 pytestmark = pytest.mark.skipif(
@@ -114,8 +115,8 @@ _PHASE2_TABLES = (
     "memory_sources",
 )
 
-# A 384-dim zero vector (EMBEDDING_DIMENSION) for the summary-embedding insert.
-_ZERO_VECTOR = "[" + ",".join(["0"] * 384) + "]"
+# A zero vector as wide as the column for the summary-embedding insert.
+_ZERO_VECTOR = "[" + ",".join(["0"] * EMBEDDING_DIMENSION) + "]"
 
 
 async def test_conversation_tables_isolation_under_rls() -> None:
@@ -180,7 +181,7 @@ async def test_conversation_tables_isolation_under_rls() -> None:
                 text(
                     "INSERT INTO conversation_summary_embeddings (summary_id, "
                     "user_id, embedding_model, embedding_dimension, content_hash, "
-                    "embedding_vector) VALUES (:sm, :u, 'test', 384, 'h', "
+                    "embedding_vector) VALUES (:sm, :u, 'test', 768, 'h', "
                     "CAST(:vec AS vector))"
                 ),
                 {"sm": str(summ), "u": str(alice), "vec": _ZERO_VECTOR},
@@ -261,8 +262,8 @@ async def test_conversation_tables_isolation_under_rls() -> None:
 
 
 # A non-zero unit-ish vector (avoids pgvector's zero-vector cosine NaN).
-_SEARCH_VECTOR_SQL = "[" + ",".join(["1"] + ["0"] * 383) + "]"
-_SEARCH_QUERY_VECTOR = [1.0] + [0.0] * 383
+_SEARCH_VECTOR_SQL = "[" + ",".join(["1"] + ["0"] * (EMBEDDING_DIMENSION - 1)) + "]"
+_SEARCH_QUERY_VECTOR = [1.0] + [0.0] * (EMBEDDING_DIMENSION - 1)
 
 
 async def _seed_searchable(
@@ -304,7 +305,7 @@ async def _seed_searchable(
             text(
                 "INSERT INTO conversation_summary_embeddings (summary_id, "
                 "user_id, embedding_model, embedding_dimension, content_hash, "
-                "embedding_vector) VALUES (:sm, :u, 'test', 384, 'h', "
+                "embedding_vector) VALUES (:sm, :u, 'test', 768, 'h', "
                 "CAST(:vec AS vector))"
             ),
             {"sm": str(summary), "u": str(tenant), "vec": _SEARCH_VECTOR_SQL},
@@ -401,7 +402,7 @@ async def test_agent_tables_isolation_under_rls() -> None:
                 text(
                     "INSERT INTO goals (id, user_id, title, status, "
                     "agent_context, priority) VALUES "
-                    "(:g, :u, 'alice-goal', 'active', 'general', 0)"
+                    "(:g, :u, 'alice-goal', 'active', 'general', 'medium')"
                 ),
                 {"g": str(goal), "u": str(alice)},
             )
@@ -576,4 +577,38 @@ async def test_conversation_search_isolation_under_rls() -> None:
                     text("DELETE FROM users WHERE id = :u"), {"u": str(tenant)}
                 )
                 await s.commit()
+        await engine.dispose()
+
+
+async def test_every_table_is_protected() -> None:
+    """A table added without a policy must fail here, not leak in production."""
+    engine = create_async_engine(os.environ["RLS_TEST_DSN"], poolclass=None)
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    # The agents catalog is shared by design; alembic_version holds no user data.
+    shared = {"agents", "alembic_version"}
+    try:
+        async with maker() as s:
+            await _set_tenant(s, uuid.uuid4())
+            role = await s.scalar(
+                text(
+                    "SELECT rolsuper OR rolbypassrls FROM pg_roles "
+                    "WHERE rolname = current_user"
+                )
+            )
+            assert role is False, "this role bypasses RLS, so the test proves nothing"
+            rows = await s.execute(
+                text(
+                    "SELECT c.relname, c.relrowsecurity AND EXISTS "
+                    "(SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) "
+                    "FROM pg_class c WHERE c.relkind = 'r' "
+                    "AND c.relnamespace = 'public'::regnamespace"
+                )
+            )
+            tables: dict[str, bool] = {r[0]: r[1] for r in rows}
+            assert len(tables) > 20
+            assert [t for t, ok in tables.items() if not ok and t not in shared] == []
+            for table in set(tables) - shared:
+                seen = await s.scalar(text(f'SELECT count(*) FROM "{table}"'))
+                assert seen == 0, f"a stranger can read {table}"
+    finally:
         await engine.dispose()
