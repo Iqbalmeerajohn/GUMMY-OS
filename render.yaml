@@ -8,7 +8,7 @@ services:
     plan: free
     region: singapore
     rootDir: backend
-    dockerCommand: uv run --no-sync python -m app.hosted
+    dockerCommand: .venv/bin/python -m app.hosted
     healthCheckPath: /health
     envVars:
       # Render asks for these two once.

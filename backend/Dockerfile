@@ -20,6 +20,11 @@ COPY app ./app
 # The lock file pins every version, so a rebuild cannot pull something untested.
 RUN uv sync --no-dev --frozen
 
+# The base image ships no bytecode, and PYTHONDONTWRITEBYTECODE stops Python from
+# saving any, so without this every start compiles the standard library and the
+# app again. On a small server that is most of the wait.
+RUN python -m compileall -q /usr/local/lib/python3.12 app; true
+
 EXPOSE 8000
 
 CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
