@@ -14,11 +14,12 @@ WORKDIR /app
 
 # Project metadata first for better layer caching; README is referenced by
 # pyproject (readme = "README.md") so it must be present during the build.
-COPY pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md alembic.ini ./
 COPY app ./app
 
-RUN uv sync --no-dev
+# The lock file pins every version, so a rebuild cannot pull something untested.
+RUN uv sync --no-dev --frozen
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

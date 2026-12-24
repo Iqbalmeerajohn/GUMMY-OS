@@ -82,5 +82,6 @@ class OpenAIEmbeddingProvider:
 
         data = response.json().get("data", [])
         # Preserve input order (the API returns each item's `index`).
-        ordered = sorted(data, key=lambda item: item["index"])
+        # Compatible servers may omit it; sorting is stable, so order is kept.
+        ordered = sorted(data, key=lambda item: item.get("index", 0))
         return [[float(value) for value in item["embedding"]] for item in ordered]

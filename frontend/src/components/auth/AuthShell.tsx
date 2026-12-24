@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ServerNotice } from "@/components/auth/ServerNotice";
 import { LivingOrb } from "@/components/brand/LivingOrb";
 
 /**
@@ -33,7 +34,10 @@ export function AuthShell({
             {subtitle}
           </p>
         ) : null}
-        <div className="mt-6">{children}</div>
+        <div className="mt-6">
+          <ServerNotice />
+          {children}
+        </div>
       </div>
 
       {footer ? (

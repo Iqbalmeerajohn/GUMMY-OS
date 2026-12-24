@@ -1,0 +1,43 @@
+# The public copy of GUMMY's server, on Render's free plan. The website stays on
+# Vercel, the database is a free Neon project, and answers come from Gemini's free
+# tier, because a free server is far too small to run a model itself.
+services:
+  - type: web
+    name: gummy-os-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerCommand: uv run --no-sync python -m app.hosted
+    healthCheckPath: /health
+    envVars:
+      # Render asks for these two once.
+      - key: DIRECT_DATABASE_URL # Neon connection string
+        sync: false
+      - key: OPENAI_API_KEY # Gemini API key from a project without billing
+        sync: false
+      - key: APP_DB_PASSWORD
+        generateValue: true
+      - key: GUMMY_JWT_SECRET
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: BACKEND_CORS_ORIGINS
+        value: https://gummy-os.vercel.app
+      - key: FRONTEND_URL
+        value: https://gummy-os.vercel.app
+      # Render's edge overwrites this one, so visitors cannot forge it.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: LLM_PROVIDER
+        value: openai
+      - key: EMBEDDINGS_PROVIDER
+        value: openai
+      - key: OPENAI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: OPENAI_CHAT_MODEL
+        value: gemini-3.5-flash-lite
+      - key: OPENAI_EMBEDDINGS_MODEL
+        value: gemini-embedding-001
+      - key: GUMMY_ENERGY_ACCOUNTING
+        value: "false"
