@@ -6,9 +6,18 @@ isolated instances. The module-level ``app`` is what uvicorn serves:
     uvicorn app.main:app --reload
 """
 
+# ruff: noqa: E402  (truststore must patch ssl before anything else is imported)
 from __future__ import annotations
 
 import logging
+
+import truststore
+
+# Verify outbound TLS against the OS certificate store instead of certifi's
+# bundle. Without this, antivirus HTTPS scanning (e.g. Avast re-signing with its
+# own root) breaks every outbound call: Google sign-in fails with
+# CERTIFICATE_VERIFY_FAILED. Must run before any SSL context is created.
+truststore.inject_into_ssl()
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
