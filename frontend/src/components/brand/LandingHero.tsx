@@ -49,10 +49,10 @@ export function LandingHero() {
         className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row"
       >
         <Link
-          href="/signup"
+          href="/demo"
           className={cn(buttonVariants({ size: "lg" }), ctaBase, "gummy-glow")}
         >
-          Get Started
+          Try the demo
         </Link>
         <Link
           href="/login"

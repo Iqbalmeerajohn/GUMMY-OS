@@ -25,6 +25,7 @@ from app.api.v1 import (
     knowledge,
     memories,
     milestones,
+    proof,
     runs,
     tasks,
 )
@@ -44,3 +45,5 @@ api_router.include_router(connectors.router)
 api_router.include_router(automations.router)
 api_router.include_router(runs.router)
 api_router.include_router(activity.router)
+api_router.include_router(proof.router)
+api_router.include_router(proof.security_router)

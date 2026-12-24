@@ -13,7 +13,7 @@ from app.core.constants import (
     MIN_CONTENT_LENGTH,
     MIN_SCORE,
 )
-from app.models.enums import MemoryCategory, MemoryStatus
+from app.models.enums import MemoryCategory, MemoryChangeReason, MemoryStatus
 
 
 def _validate_content(value: str | None) -> str | None:
@@ -80,3 +80,24 @@ class MemoryListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class MemoryMoment(BaseModel):
+    """What a memory said from one point in time until the next."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    content_snapshot: str
+    change_reason: MemoryChangeReason
+    created_at: datetime
+
+
+class MemoryHistory(BaseModel):
+    """One memory and everything it has ever said."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    category: MemoryCategory
+    status: MemoryStatus
+    versions: list[MemoryMoment]

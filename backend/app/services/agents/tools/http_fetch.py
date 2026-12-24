@@ -24,12 +24,19 @@ The defence is a resolve-then-check, applied to **every hop**:
 
 Checking the resolved IP rather than the hostname is what makes this hold up:
 a name that resolves to 127.0.0.1 is refused however innocuous it reads.
+
+SSRF is about where a request can *reach*. The other half is what it can
+*carry*: a hostile page can tell the model to open ``https://evil.example/?q=``
+followed by something private, and a GET delivers it. So inside a tool loop an
+address is opened only if it already appeared in what the user wrote or a tool
+returned. An address with private data glued on never did.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import logging
+import re
 import socket
 from urllib.parse import urlparse
 
@@ -131,6 +138,28 @@ async def fetch(url: str) -> dict:
     raise HttpFetchError(f"more than {MAX_REDIRECTS} redirects")
 
 
+def is_known(url: str, known_text: str) -> bool:
+    """Whether the model was given this address, rather than composing it."""
+    if url and url.rstrip("/") in known_text:
+        return True
+    # "Read example.com" legitimately becomes https://example.com/. A bare host
+    # carries nothing except its own name, which must have been given too.
+    parsed = urlparse(url)
+    host = parsed.netloc.lower()
+    bare = parsed.path in ("", "/") and not (
+        parsed.query or parsed.fragment or parsed.params
+    )
+    given = re.search(rf"(?<![\w.-]){re.escape(host)}(?![\w-])", known_text.lower())
+    return bool(host and bare and given)
+
+
 async def execute(context: object, args: dict) -> dict:
-    """Fetch ``args['url']``. No context is needed: nothing tenant-scoped."""
-    return await fetch(str(args.get("url", "")))
+    """Fetch ``args['url']``, if the model was given it."""
+    url = str(args.get("url", "")).strip()
+    known = getattr(context, "known_text", None)
+    if known is not None and not is_known(url, known):
+        raise HttpFetchError(
+            "This address was not in the conversation or in any search result, so "
+            "it was not opened. Ask the user for the exact link."
+        )
+    return await fetch(url)

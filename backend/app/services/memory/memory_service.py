@@ -200,6 +200,11 @@ async def list_memories(
     )
 
 
+async def history(session: AsyncSession, *, user_id: uuid.UUID) -> list[Memory]:
+    """Every live memory with its versions loaded, oldest first."""
+    return await repo.list_with_versions(session, user_id=user_id)
+
+
 async def update_memory(
     session: AsyncSession,
     *,
@@ -283,6 +288,14 @@ async def restore_memory(
     if memory.status == MemoryStatus.ACTIVE:
         return memory
     await repo.restore_memory(session, memory)
+    # Without this the history would say it stayed archived for ever.
+    await repo.add_version(
+        session,
+        memory_id=memory.id,
+        version_number=await repo.next_version_number(session, memory.id),
+        content_snapshot=memory.content,
+        change_reason=MemoryChangeReason.REINFORCED,
+    )
     await session.commit()
     await session.refresh(memory)
     return memory

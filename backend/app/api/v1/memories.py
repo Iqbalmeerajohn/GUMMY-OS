@@ -20,10 +20,12 @@ from app.api.deps import (
 from app.core.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.core.exceptions import AppError
 from app.models.enums import MemoryCategory, MemoryStatus
+from app.models.memory import Memory
 from app.repositories import search_repository as search_repo
 from app.schemas.diagnostics import DiagnosticMemory, MemoryDiagnosticsResponse
 from app.schemas.memory import (
     MemoryCreate,
+    MemoryHistory,
     MemoryListResponse,
     MemoryResponse,
     MemoryUpdate,
@@ -94,6 +96,16 @@ async def list_memories(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get(
+    "/history",
+    response_model=list[MemoryHistory],
+    summary="Every memory with its versions, for the time machine",
+)
+async def memory_history(user_id: CurrentUserId, db: DbSession) -> list[Memory]:
+    """Oldest first. Deleted memories are left out: deleted means gone."""
+    return await memory_service.history(db, user_id=user_id)
 
 
 @router.get(

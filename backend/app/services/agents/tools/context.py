@@ -32,3 +32,7 @@ class ToolContext:
     # may touch. Part of the trusted context precisely so it cannot arrive as a
     # tool argument: the model can choose a path, never the boundary.
     workspace: Workspace = NO_WORKSPACE
+    # Everything the user said and every tool returned so far this turn. Set by
+    # the tool loop; ``http_fetch`` only opens addresses that appear in it.
+    # None means "not in a loop" (a human-approved call).
+    known_text: str | None = None

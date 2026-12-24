@@ -9,6 +9,9 @@ import {
   MessagesSquare,
   Plus,
   Activity,
+  BadgeCheck,
+  Bug,
+  History,
   Search,
   Settings,
   ShieldCheck,
@@ -27,6 +30,9 @@ import { AutomationsCenter } from "@/components/automations/AutomationsCenter";
 import { FilesCenter } from "@/components/files/FilesCenter";
 import { GoalsCenter } from "@/components/goals/GoalsCenter";
 import { MemoryCenter } from "@/components/memory/MemoryCenter";
+import { AttackLab } from "@/components/proof/AttackLab";
+import { ProofPanel } from "@/components/proof/ProofPanel";
+import { TimeMachine } from "@/components/proof/TimeMachine";
 import { SettingsPanel } from "@/components/profile/SettingsPanel";
 import { SearchPanel } from "@/components/search/SearchPanel";
 import { ChatPane } from "@/components/workspace/ChatPane";
@@ -37,9 +43,18 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { analytics, AnalyticsEvent } from "@/lib/analytics";
+import {
+  askProof,
+  memoryHistory,
+  runAttacks,
+  scanText,
+} from "@/lib/api/resources";
 import { cn } from "@/lib/utils";
 
 type PanelId =
+  | "proof"
+  | "time"
+  | "attack"
   | "history"
   | "search"
   | "memory"
@@ -53,6 +68,9 @@ type PanelId =
 
 /** Panels wide enough to need it get a roomier sheet; the rest stay narrow. */
 const WIDE: ReadonlySet<PanelId> = new Set([
+  "proof",
+  "time",
+  "attack",
   "memory",
   "goals",
   "files",
@@ -64,17 +82,23 @@ const RAIL: { id: PanelId; label: string; icon: LucideIcon }[] = [
   { id: "history", label: "Chats", icon: MessagesSquare },
   { id: "search", label: "Search", icon: Search },
   { id: "memory", label: "Memory", icon: Brain },
+  { id: "time", label: "Time Machine", icon: History },
+  { id: "proof", label: "Proof Mode", icon: BadgeCheck },
   { id: "goals", label: "Goals", icon: Target },
   { id: "files", label: "Files", icon: FileText },
   { id: "agents", label: "Agents", icon: Users },
   { id: "automations", label: "Automations", icon: Zap },
   { id: "approvals", label: "Approvals", icon: ShieldCheck },
+  { id: "attack", label: "Attack Lab", icon: Bug },
   { id: "activity", label: "Activity", icon: Activity },
 ];
 
 const TITLES: Record<PanelId, string> = {
   history: "Chats",
   search: "Search",
+  proof: "Proof Mode",
+  time: "Time Machine",
+  attack: "Attack Lab",
   memory: "Memory",
   goals: "Goals",
   files: "Files",
@@ -305,6 +329,12 @@ function SlideOver({
                 />
               ) : panel === "memory" ? (
                 <MemoryCenter />
+              ) : panel === "proof" ? (
+                <ProofPanel ask={askProof} />
+              ) : panel === "time" ? (
+                <TimeMachine load={memoryHistory} />
+              ) : panel === "attack" ? (
+                <AttackLab load={runAttacks} scan={scanText} />
               ) : panel === "goals" ? (
                 <GoalsCenter />
               ) : panel === "files" ? (
