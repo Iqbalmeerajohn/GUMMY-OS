@@ -22,7 +22,7 @@ function describe(node: ProofNode, data: ProofData): string {
       return data.enough
         ? "Enough to answer"
         : data.queries
-          ? "Not enough, searching again"
+          ? "Not sure that is enough"
           : "Nothing to go on";
     case "answer":
       return "Wrote the answer";

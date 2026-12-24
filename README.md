@@ -58,10 +58,10 @@ given, never ones the model put together
 | Backend tests | **1265 passed**, 6 skipped, 0 failed; the 5 Postgres isolation tests run as their own CI job |
 | Frontend tests | **30 passed**, 0 failed |
 | TypeScript · ESLint | clean |
-| `ruff` · `black` · `mypy app` | clean (259 source files) |
+| `ruff` · `black` · `mypy app` | clean (270 source files) |
 | `mypy tests` | 57 pre-existing errors — [reported, not hidden](docs/VERIFICATION_REPORT.md#1-automated-checks) |
-| Migrations | 25 Alembic revisions |
-| API | 73 endpoints across 15 routers |
+| Migrations | 26 Alembic revisions |
+| API | 80 endpoints |
 | Agents | 6 routed specialists + general + recall |
 | Tools | **17 executable**, 2 modeled behind approval, plus any MCP server you attach |
 | Reach | Browser, installable PWA, and Telegram |
