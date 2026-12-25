@@ -6,6 +6,7 @@ import { HeroOrb } from "@/components/brand/HeroOrb";
 import { Reveal } from "@/components/motion/Reveal";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { cn } from "@/lib/utils";
+import { onlineCopy } from "@/lib/env";
 
 const ctaBase = "h-11 px-6 text-base w-full sm:w-auto";
 
@@ -42,7 +43,9 @@ export function LandingHero() {
 
       <Reveal delay={0.12}>
         <p className="text-muted-foreground max-w-md text-base text-balance sm:text-lg">
-          It remembers you, and it runs on your machine.
+          {onlineCopy
+            ? "It remembers you. Try it here, or run it on your own computer."
+            : "It remembers you, and it runs on your machine."}
         </p>
       </Reveal>
 

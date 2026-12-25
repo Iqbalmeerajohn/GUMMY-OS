@@ -142,7 +142,7 @@ export function ApprovalsCenter() {
         <ShieldCheck className="text-muted-foreground/40 h-10 w-10" />
         <p className="text-sm font-medium">Nothing waiting</p>
         <p className="text-muted-foreground max-w-xs text-xs leading-relaxed">
-          Actions that change something on your machine pause here first.
+          Actions that change something pause here first.
           Read-only work runs without asking.
         </p>
       </div>

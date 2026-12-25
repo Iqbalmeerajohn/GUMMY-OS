@@ -14,6 +14,7 @@ import { useProfile, useUpdateProfile } from "@/lib/profile/useProfile";
 import { LANGUAGE_OPTIONS, type UserProfile } from "@/lib/profile/types";
 import { analytics, AnalyticsEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { onlineCopy } from "@/lib/env";
 
 const selectClass =
   "border-input h-9 w-full rounded-lg border bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -88,7 +89,8 @@ function CalendarCard() {
           />
           <p className="text-muted-foreground text-xs">
             Calendar settings → Secret address in iCal format. Past events
-            become memories; nothing leaves your machine.
+            become memories
+            {onlineCopy ? " on this server." : "; nothing leaves your machine."}
           </p>
         </div>
         <button
@@ -212,7 +214,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
           </div>
           <div className="flex items-center justify-between gap-3 py-2.5">
             <dt className="text-muted-foreground">Data</dt>
-            <dd className="font-medium">Stored on this machine</dd>
+            <dd className="font-medium">{onlineCopy ? "Stored on this server" : "Stored on this machine"}</dd>
           </div>
         </dl>
       </Card>

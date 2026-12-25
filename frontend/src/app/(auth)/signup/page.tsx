@@ -15,6 +15,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/passwordPolicy";
 import { signUp } from "@/lib/auth/session";
 import { analytics, AnalyticsEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { onlineCopy } from "@/lib/env";
 
 function SignUpForm() {
   const router = useRouter();
@@ -117,7 +118,11 @@ export default function SignUpPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Gummy learns you as you talk. Everything stays on your machine."
+      subtitle={
+        onlineCopy
+          ? "Gummy learns you as you talk."
+          : "Gummy learns you as you talk. Everything stays on your machine."
+      }
       footer={
         <>
           Already have an account?{" "}
