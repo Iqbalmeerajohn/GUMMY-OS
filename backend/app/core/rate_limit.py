@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict, deque
+from collections.abc import Callable
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -34,7 +35,10 @@ class RateLimitMiddleware:
     """
 
     def __init__(
-        self, app: ASGIApp, ip_header: str | None = None, clock=time.monotonic
+        self,
+        app: ASGIApp,
+        ip_header: str | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.app = app
         self._ip_header = ip_header.lower().encode() if ip_header else None
