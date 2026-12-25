@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
+import * as nodeModule from "node:module";
 import { test } from "node:test";
 
 process.env.NEXT_PUBLIC_API_BASE_URL = "https://api.example.com";
@@ -13,6 +13,14 @@ Object.assign(globalThis, {
     removeItem: (k: string) => saved.delete(k),
   },
 });
+
+// Resolves the "@/" alias. The installed Node types predate this function.
+type Next = (name: string, context: unknown) => unknown;
+const { registerHooks } = nodeModule as unknown as {
+  registerHooks: (hooks: {
+    resolve: (name: string, context: unknown, next: Next) => unknown;
+  }) => void;
+};
 registerHooks({
   resolve: (name, context, next) =>
     next(
