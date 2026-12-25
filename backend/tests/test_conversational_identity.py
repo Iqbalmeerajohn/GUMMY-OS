@@ -64,6 +64,19 @@ def test_the_identity_block_stays_short() -> None:
     assert len(identity.IDENTITY) < 1200
 
 
+def test_the_online_copy_does_not_claim_to_run_on_the_users_machine(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Visitors decide what to type based on where they think it goes."""
+    local = identity.persona()
+    assert "runs on the user's own machine" in local
+
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+    online = identity.persona()
+    assert "runs on the user's own machine" not in online
+    assert "server on the internet" in online
+
+
 # ── Greetings ────────────────────────────────────────────────────────────────
 
 
