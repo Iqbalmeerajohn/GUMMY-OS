@@ -46,6 +46,21 @@ import {
 import { analytics, AnalyticsEvent } from "@/lib/analytics";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/lib/api/client";
+import { onlineCopy } from "@/lib/env";
+
+/** Say what went wrong, not always "the backend is down". */
+function turnErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 401) return "You are signed out. Please sign in again.";
+    if (err.status === 429)
+      return "Too many messages right now. Please wait a minute and try again.";
+    return "GUMMY could not answer that. Please try again.";
+  }
+  return onlineCopy
+    ? "Couldn't reach GUMMY. The free server may be waking up, so try again in a minute or two."
+    : "Couldn't reach GUMMY. Is the backend running?";
+}
 
 // Diagnostic: flip to true to trace where each message bubble comes from
 // (optimistic = local user echo, stream = live tokens, server = persisted refetch).
@@ -546,7 +561,7 @@ export function ChatPane({
           context: "chat_turn_failed",
           conversation_id: id,
         });
-        toast.error("Couldn't reach GUMMY. Is the backend running?");
+        toast.error(turnErrorMessage(fallbackErr));
         if (mountedRef.current) setValue(text);
       }
     } finally {

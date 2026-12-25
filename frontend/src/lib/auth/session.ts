@@ -12,7 +12,7 @@
  * server-side, which bounds the damage.
  */
 
-import { env } from "@/lib/env";
+import { env, onlineCopy } from "@/lib/env";
 
 const ACCESS_KEY = "gummy.access_token";
 const REFRESH_KEY = "gummy.refresh_token";
@@ -180,7 +180,11 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   } catch {
     // The backend is down or unreachable. Distinguish it, because "check your
     // connection" is actionable where the generic message is not.
-    throw new Error("Could not reach the server. Is the backend running?");
+    throw new Error(
+      onlineCopy
+        ? "Could not reach the server. It may be waking up, so try again in a minute or two."
+        : "Could not reach the server. Is the backend running?",
+    );
   }
 
   const data = await response.json().catch(() => ({}));

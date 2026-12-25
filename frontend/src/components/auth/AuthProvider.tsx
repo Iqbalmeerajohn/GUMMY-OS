@@ -4,12 +4,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { setAuthTokenProvider } from "@/lib/api/client";
+import { setAuthTokenProvider, setOnUnauthorized } from "@/lib/api/client";
+import { endSession, SESSION_KEY } from "@/lib/auth/endSession";
 import {
   clearSession,
   fetchProfile,
@@ -27,8 +29,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-const SESSION_KEY = ["auth", "session"] as const;
 
 // Feed the API client a token getter once, at module scope. It is stateless and
 // reads storage on each call, so it never goes stale — doing this in an effect
@@ -52,6 +52,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refetch();
   }, [refetch]);
 
+  // The server refused a request: signed out in another tab, or the session
+  // ended. Ask who is signed in, so the screen stops pretending.
+  useEffect(() => {
+    setOnUnauthorized(() => {
+      void refetch({ cancelRefetch: false }).then((result) => {
+        if (!result.data) endSession(queryClient);
+      });
+    });
+    return () => setOnUnauthorized(null);
+  }, [refetch, queryClient]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user: data ?? null,
@@ -60,10 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         await revokeSession();
         clearSession();
-        // Anything cached under the old identity is no longer ours to show —
-        // cleared first, so the session we write next survives.
-        queryClient.clear();
-        queryClient.setQueryData(SESSION_KEY, null);
+        endSession(queryClient);
       },
     }),
     [data, isPending, refresh, queryClient],
