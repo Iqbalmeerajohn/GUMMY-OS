@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { WakeServer } from "@/components/auth/ServerNotice";
 import { buttonVariants } from "@/components/ui/button";
 import { HeroOrb } from "@/components/brand/HeroOrb";
 import { Reveal } from "@/components/motion/Reveal";
@@ -14,6 +15,7 @@ const PILLARS = ["Memory", "Goals", "Agents", "Local"];
 export function LandingHero() {
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center gap-6 overflow-x-hidden px-6 py-10 text-center sm:gap-10 sm:py-16">
+      <WakeServer />
       <Reveal>
         <HeroOrb />
       </Reveal>

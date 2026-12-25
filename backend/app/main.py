@@ -29,6 +29,7 @@ from app.api.v1 import health
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.rate_limit import RateLimitMiddleware
 from app.core.security import assert_auth_safe, warn_if_login_is_disabled
 from app.database.session import (
     dispose_engine,
@@ -158,6 +159,11 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         redoc_url=None,
     )
+
+    # Added before CORS so a refusal still carries CORS headers and the browser
+    # can show it.
+    if settings.is_production:
+        app.add_middleware(RateLimitMiddleware, ip_header=settings.client_ip_header)
 
     app.add_middleware(
         CORSMiddleware,

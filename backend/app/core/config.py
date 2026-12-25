@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     # pooler) rather than Postgres itself. Leave unset to detect it from the
     # URL; set it explicitly for a pooler this heuristic cannot recognise.
     db_transaction_pooler: bool | None = None
+    # Header holding the visitor's address when a host's proxy sits in front of
+    # the app. Set it only to one the proxy overwrites: anything a visitor can
+    # send themselves would let them dodge the rate limits.
+    client_ip_header: str | None = None
 
     # ── Authentication ────────────────────────────────────────────────────────
     auth_enabled: bool = True
