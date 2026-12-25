@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { env } from "@/lib/env";
+import { env, LOCAL_ADDRESS, onlineCopy } from "@/lib/env";
 
-const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/;
-const localServer = LOCAL.test(env.apiBaseUrl);
+const localServer = !onlineCopy;
 
 const RETRY_MS = 5_000;
 /** A sleeping free server needs one to two minutes to start. */
@@ -50,7 +49,8 @@ export function ServerNotice() {
 
     async function check() {
       // A public page must not probe the visitor's own computer.
-      const reachable = !localServer || LOCAL.test(window.location.origin);
+      const reachable =
+        !localServer || LOCAL_ADDRESS.test(window.location.origin);
       const end = Date.now() + (localServer ? 0 : GIVE_UP_MS);
       while (current && reachable) {
         if (await answers()) return "ready";

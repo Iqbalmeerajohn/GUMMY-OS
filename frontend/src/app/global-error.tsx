@@ -43,8 +43,7 @@ export default function GlobalError({
           Something went wrong
         </h1>
         <p style={{ color: "#a1a1aa", maxWidth: "28rem" }}>
-          GUMMY hit an unexpected error. Nothing left your machine. You can try
-          again.
+          GUMMY hit an unexpected error. You can try again.
         </p>
         <button
           onClick={reset}
