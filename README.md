@@ -33,6 +33,10 @@ mockup of a feature that does not exist.
 ## What makes it different
 
 **[Try the recorded demo](https://gummy-os.vercel.app/demo)**: no account needed.
+**[Use the online copy](https://gummy-os.vercel.app)**: sign up and chat. It runs on
+free hosting, so the first visit can take a minute or two to wake the server. Unlike
+GUMMY on your own computer, it sends messages to Google's free Gemini service, so do
+not enter private information.
 
 | | |
 | --- | --- |
@@ -397,12 +401,17 @@ Stated plainly, because a README that hides these is not useful.
   this" rather than a guess.
 - **Auth email is console-mode locally.** SMTP is implemented and unit-tested,
   but no real send has been performed from this machine.
-- **No rate limiting** on login or forgot-password — local-only concerns today.
+- **Rate limits run in production only**, and are kept in memory, so they reset when
+  the server restarts and cover a single server process.
 - **Automations run only while GUMMY is running**, and there is no notification
   channel — a fired reminder appears in the Automations panel.
 - **No connectors.** Gmail, Calendar, GitHub, Slack are not implemented; only
   `.ics` calendar import exists.
-- **No public deployment** of the app itself. The public demo replays recorded runs.
+- **The online copy is smaller than the real thing.** It answers with Gemini, shares one
+  free daily quota between all visitors, sleeps after 15 quiet minutes, and does not send
+  password-reset email. Automations stop while it sleeps. Original uploaded files are lost
+  when it restarts, though their indexed text is kept. The setup is in
+  [render.yaml](render.yaml).
 - **The attack detector misses about one attack in five**, and a planted opinion
   that needs no tool is not blocked at all. See [ml/README](backend/ml/README.md).
 - **Proof Mode's checker is strict.** It rejected 12 of 12 false claims and also 3 of

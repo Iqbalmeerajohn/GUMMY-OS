@@ -18,8 +18,6 @@ from app.services.memory.context_assembly_service import (
     render_memory_line,
 )
 
-_PERSONA = _identity.IDENTITY
-
 _GROUNDING = (
     "Answer using the remembered context below when it is relevant. If the "
     "context does not contain the answer, say you don't have that information "
@@ -152,7 +150,7 @@ def build_prompt(
 
     if knowledge is not None and knowledge.strip():
         system = (
-            f"{_PERSONA}\n\n"
+            f"{_identity.persona()}\n\n"
             f"{identity_block}"
             f"{_KNOWLEDGE_GUIDANCE}\n\n"
             f"=== KNOWLEDGE ===\n"
@@ -175,7 +173,7 @@ def build_prompt(
         return PromptPayload(system=system, messages=messages)
 
     system = (
-        f"{_PERSONA}\n\n"
+        f"{_identity.persona()}\n\n"
         f"{identity_block}"
         f"{_GROUNDING}\n\n"
         f"Remembered context about the user:\n"

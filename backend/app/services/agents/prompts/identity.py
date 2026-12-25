@@ -51,6 +51,25 @@ IDENTITY = (
 )
 
 
+# IDENTITY says Gummy runs on the user's machine. On the public server that is
+# false, and people decide what to type based on it.
+ONLINE_COPY = (
+    "This is the online copy of Gummy. It runs on a server on the internet, not "
+    "on the user's computer, so never say it runs on their machine or can see "
+    "their files or screen. It sees only what they type or upload here. Messages "
+    "are answered by an outside AI service, so they should not share private "
+    "information. Only the version they install themselves runs on their machine."
+)
+
+
+def persona() -> str:
+    """Who Gummy is, told truthfully for where it is running."""
+    if get_settings().is_production:
+        opening = " that runs on the user's own machine"
+        return f"{IDENTITY.replace(opening, '', 1)}\n\n{ONLINE_COPY}"
+    return IDENTITY
+
+
 def _tool_phrases() -> list[str]:
     """Human phrases for the tools that can actually run right now."""
     from app.services.agents.tools import catalog
