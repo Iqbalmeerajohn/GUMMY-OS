@@ -38,6 +38,13 @@ export function setAuthTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
 }
 
+let onUnauthorized: (() => void) | null = null;
+
+/** Wired by the auth layer to hear when the server refuses the session. */
+export function setOnUnauthorized(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   /** JSON body — serialized automatically. */
   json?: unknown;
@@ -96,6 +103,7 @@ export async function apiFetch<T>(
   const data = text ? JSON.parse(text) : undefined;
 
   if (!res.ok) {
+    if (res.status === 401) onUnauthorized?.();
     const code = data?.code ?? data?.error?.code ?? "http_error";
     const message =
       data?.message ?? data?.detail ?? res.statusText ?? "Request failed";
