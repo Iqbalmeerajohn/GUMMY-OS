@@ -80,6 +80,13 @@ function isExpired(): boolean {
 // signed out at random.
 let refreshInFlight: Promise<string | null> | null = null;
 
+/** The free server is waking up or restarting. That says nothing about the session. */
+function throwIfServerIsDown(response: Response): void {
+  if (response.status >= 500 || response.status === 429) {
+    throw new Error("The server is not ready yet.");
+  }
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   const refresh = getRefreshToken();
   if (!refresh) return null;
@@ -102,6 +109,7 @@ async function refreshAccessToken(): Promise<string | null> {
   // newly authenticated user out.
   if (getRefreshToken() !== refresh) return null;
 
+  throwIfServerIsDown(response);
   if (!response.ok) {
     clearSession();
     return null;
@@ -126,12 +134,21 @@ export async function getAccessToken(): Promise<string | null> {
   return refreshInFlight;
 }
 
-/** Fetch the signed-in account, or null when there is no valid session. */
+/**
+ * Fetch the signed-in account, or null when there is no valid session.
+ * Throws when the server cannot say.
+ */
 export async function fetchProfile(): Promise<AuthUser | null> {
   const token = await getAccessToken();
+  if (!token && onlineCopy) {
+    // Nobody is signed in, so show the page now. Wake the server meanwhile.
+    void fetch(`${env.apiBaseUrl}/health`).catch(() => undefined);
+    return null;
+  }
   const response = await fetch(`${env.apiBaseUrl}/api/v1/auth/me`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
+  throwIfServerIsDown(response);
   if (!response.ok) return null;
   return (await response.json()) as AuthUser;
 }
