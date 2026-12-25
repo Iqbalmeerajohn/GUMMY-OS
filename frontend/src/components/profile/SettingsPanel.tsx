@@ -214,7 +214,9 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
           </div>
           <div className="flex items-center justify-between gap-3 py-2.5">
             <dt className="text-muted-foreground">Data</dt>
-            <dd className="font-medium">{onlineCopy ? "Stored on this server" : "Stored on this machine"}</dd>
+            <dd className="font-medium">
+              {onlineCopy ? "Stored on this server" : "Stored on this machine"}
+            </dd>
           </div>
         </dl>
       </Card>
