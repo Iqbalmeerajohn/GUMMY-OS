@@ -16,9 +16,11 @@ import {
   clearSession,
   fetchProfile,
   getAccessToken,
+  getRefreshToken,
   signOut as revokeSession,
   type AuthUser,
 } from "@/lib/auth/session";
+import { onlineCopy } from "@/lib/env";
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -43,9 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // intended local single-user experience.
   const { data, isPending, refetch } = useQuery({
     queryKey: SESSION_KEY,
-    queryFn: () => fetchProfile().catch(() => null),
+    queryFn: fetchProfile,
     staleTime: Infinity,
-    retry: false,
+    // A sleeping free server takes about a minute to wake. Giving up sooner
+    // would show the signed-out page to someone who is signed in.
+    retry: (failures) =>
+      onlineCopy && getRefreshToken() !== null && failures < 30,
+    retryDelay: 3000,
   });
 
   const refresh = useCallback(async () => {
